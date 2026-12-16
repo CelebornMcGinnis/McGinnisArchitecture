@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <script src="/assets/theme-init.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nova Lite Summarizer — McGinnis Architecture</title>
+  <meta name="description" content="Paste any text and get an instant AI summary from Amazon Bedrock's Nova Lite model — a real GenAI demo, not a mockup." />
+  <link rel="icon" type="image/png" href="/assets/favicon.png" />
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f7fb" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1320" />
+  <link rel="stylesheet" href="../../styles.css" />
+</head>
+<body id="top">
+  <header class="site-header">
+    <div class="site-header-inner">
+      <div class="brand-row">
+        <a class="logo-mark" href="/" aria-label="McGinnis Architecture home">
+          <img class="logo-light" src="/assets/logo.webp" alt="McGinnis Architecture" width="376" height="120" />
+          <img class="logo-dark" src="/assets/logo_darkmode.webp" alt="McGinnis Architecture" width="383" height="120" />
+        </a>
+      </div>
+      <img class="top-mark" src="/assets/heart-badge.webp" alt="" aria-hidden="true" width="168" height="56" />
+      <nav aria-label="Main navigation">
+        <a href="/">Home</a>
+        <details class="nav-dropdown">
+          <summary>Projects</summary>
+          <div class="nav-dropdown-menu">
+            <a href="/project/contactform/project1.html">Contact Form</a>
+            <a href="/project/containers/index.html">Container Orchestration</a>
+            <a href="/project/datalake/index.html">Data Lake &amp; Analytics</a>
+            <a href="/project/habits/project6.html">Habit Tracker</a>
+            <a href="/project/linkedin/index.html">LinkedIn Post Pipeline</a>
+            <a href="/project/gallery/project5.html">Moderated Image Gallery</a>
+            <a href="/project/polling/project2.html">Movie Poll</a>
+            <a href="/project/dr/index.html">Multi-Region Disaster Recovery</a>
+            <details class="nav-dropdown-subsection" open>
+              <summary class="nav-dropdown-group-label">Nova Lite Summarizer</summary>
+              <a class="nav-dropdown-sublink" href="#demo">Try It</a>
+              <a class="nav-dropdown-sublink" href="#how-it-works">How It Works</a>
+              <a class="nav-dropdown-sublink" href="#use-cases">Use Cases</a>
+              <a class="nav-dropdown-sublink" href="#pricing">Pricing</a>
+              <a class="nav-dropdown-sublink" href="#design-decisions">Design Decisions</a>
+              <a class="nav-dropdown-sublink" href="#what-id-change">What I'd Change</a>
+            </details>
+            <a href="/project/orders/project8.html">Order Processing</a>
+            <a href="/project/opsdash/index.html">Real-Time Operations Dashboard</a>
+            <a href="/project/fanningsns/project3.html">SNS Notifications</a>
+            <a href="/project/vpc/index.html">VPC Network Design</a>
+            <a href="/project/chatbot/project9.html">Website Chatbot</a>
+            <a href="/project/workflow/project4.html">Workflow Visualizer</a>
+            <a class="nav-dropdown-all" href="/#projects">View All Projects</a>
+          </div>
+        </details>
+        <a href="/#about">About</a>
+              <button type="button" class="theme-toggle theme-toggle-icon-btn" id="theme-toggle" aria-pressed="false" aria-label="Toggle dark mode">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.6"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8l1.8-1.8M18 6l1.8-1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow">Project</p>
+      <h1 class="hero-title-compact">Nova Lite Summarizer</h1>
+      <p>
+        Paste any block of text and get it summarized in real time by
+        <strong>Amazon Bedrock's Nova Lite</strong> model — a real call
+        to a foundation model, not a canned response.
+      </p>
+      <div class="hero-actions">
+        <a class="button-link" href="#how-it-works">See How It Works</a>
+        <a class="button-link" href="#use-cases">Use Cases</a>
+        <a class="button-link" href="#pricing">Pricing</a>
+        <a class="button-link" href="#design-decisions">Design Decisions</a>
+        <a class="button-link" href="#architecture-diagram">Architecture Diagram</a>
+      </div>
+    </section>
+
+    <section class="card" id="demo" aria-labelledby="demo-heading">
+      <div class="card-primary-col">
+        <div>
+          <p class="eyebrow">Demo</p>
+          <h2 id="demo-heading">Summarize Some Text</h2>
+          <p class="muted">
+            This runs against a real AWS backend — no mock data, no
+            pre-written responses.
+          </p>
+          <p class="muted small-note">
+            <strong>Privacy notice:</strong> pasted text is sent to Bedrock
+            for summarization only and is not stored anywhere afterward.
+          </p>
+          <p class="muted small-note">
+            <strong>Fair use:</strong> this is a public demo with a shared
+            daily request budget — if it says the limit's been reached,
+            please check back tomorrow.
+          </p>
+        </div>
+
+        <form class="contact-form" id="summarize-form">
+          <label>
+            Text to summarize
+            <textarea id="summarize-text" rows="8" maxlength="6000" placeholder="Paste an article, an email thread, meeting notes — anything." required></textarea>
+          </label>
+          <p class="char-count" id="char-count">0 / 6000 characters</p>
+
+          <div class="length-toggle" role="radiogroup" aria-label="Summary length">
+            <input type="radio" name="length" id="length-short" value="short" checked />
+            <label for="length-short">Short</label>
+            <input type="radio" name="length" id="length-detailed" value="detailed" />
+            <label for="length-detailed">Detailed</label>
+          </div>
+
+          <div class="form-status" id="summarize-status" role="status" aria-live="polite" hidden></div>
+
+          <button type="submit" id="summarize-submit">Summarize</button>
+        </form>
+      </div>
+
+      <p class="result-placeholder" id="summarize-result-placeholder">Your summary will appear here once you submit some text.</p>
+
+      <div class="summarize-result" id="summarize-result" hidden>
+        <h3 id="summarize-result-title"></h3>
+        <ul class="summarize-result-bullets" id="summarize-result-bullets"></ul>
+        <div id="summarize-result-takeaways-wrap" hidden>
+          <p class="summarize-result-takeaways-label">Takeaways</p>
+          <ul class="summarize-result-bullets" id="summarize-result-takeaways"></ul>
+        </div>
+        <p class="summarize-result-meta" id="summarize-result-meta"></p>
+      </div>
+    </section>
+
+    <section class="how-it-works" id="how-it-works" aria-labelledby="how-it-works-heading">
+      <div data-reveal>
+        <p class="eyebrow">Architecture</p>
+        <h2 id="how-it-works-heading">How It Works</h2>
+        <p class="muted section-intro">
+          This is a real AWS project, not a mockup. Here's what actually
+          happens between clicking Summarize above and a summary
+          appearing on the page — click any step to jump to it, or let
+          it play through on its own.
+        </p>
+      </div>
+
+      <div class="flow-diagram-sentinel" aria-hidden="true"></div>
+      <div class="flow-diagram summarizer-diagram" id="flow-diagram">
+        <div class="flow-track">
+          <div class="flow-node" data-node="visitor">
+            <span class="flow-node-icon" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none"><circle cx="12" cy="10" r="4.5" stroke="currentColor" stroke-width="2"/><path d="M4 26c0-4.4 3.6-8 8-8s8 3.6 8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="23" cy="12" r="3.5" stroke="currentColor" stroke-width="2"/><path d="M18.5 26c0-3.6 2.5-6.5 6-7.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </span>
+            <span class="flow-node-label">Visitor</span>
+          </div>
+
+          <div class="flow-connector" data-step="1" aria-hidden="true">
+            <span class="flow-connector-num">1</span>
+            <span class="flow-connector-line" aria-hidden="true"><span class="flow-dot"></span></span>
+          </div>
+
+          <div class="flow-node" data-node="apigateway" data-step="1" role="button" tabindex="0" aria-label="Step 1: Browser calls a throttled API Gateway endpoint">
+            <span class="flow-node-icon" aria-hidden="true">
+              <img src="/assets/aws-icons/apigateway.png" alt="" width="80" height="80" />
+            </span>
+            <span class="flow-node-label">API Gateway</span>
+          </div>
+
+          <div class="flow-connector is-vertical" data-step="2" aria-hidden="true">
+            <span class="flow-connector-num">2</span>
+            <span class="flow-connector-line" aria-hidden="true"><span class="flow-dot"></span></span>
+          </div>
+
+          <div class="flow-node" data-node="lambda" data-step="2" role="button" tabindex="0" aria-label="Step 2: Lambda checks the daily request budget">
+            <span class="flow-node-icon" aria-hidden="true">
+              <img src="/assets/aws-icons/lambda.png" alt="" width="80" height="80" />
+            </span>
+            <span class="flow-node-label">Lambda</span>
+          </div>
+
+          <div class="flow-connector is-reversed" data-step="3" aria-hidden="true">
+            <span class="flow-connector-num">3</span>
+            <span class="flow-connector-line" aria-hidden="true"><span class="flow-dot"></span></span>
+          </div>
+
+          <div class="flow-node" data-node="dynamodb" data-step="3" role="button" tabindex="0" aria-label="Step 3: DynamoDB atomically checks and increments today's request count">
+            <span class="flow-node-icon" aria-hidden="true">
+              <img src="/assets/aws-icons/dynamodb.png" alt="" width="80" height="80" />
+            </span>
+            <span class="flow-node-label">DynamoDB</span>
+          </div>
+
+          <div class="flow-connector is-vertical" data-step="4" aria-hidden="true">
+            <span class="flow-connector-num">4</span>
+            <span class="flow-connector-line" aria-hidden="true"><span class="flow-dot"></span></span>
+          </div>
+
+          <div class="flow-node" data-node="bedrock" data-step="4" role="button" tabindex="0" aria-label="Bedrock (Nova Lite). Step 4: Lambda calls Amazon Bedrock's Nova Lite model">
+            <span class="flow-node-icon" aria-hidden="true">
+              <img src="/assets/aws-icons/bedrock.png" alt="" width="80" height="80" />
+            </span>
+            <span class="flow-node-label">Bedrock (Nova Lite)</span>
+          </div><div class="flow-connector" data-step="5" aria-hidden="true">
+            <span class="flow-connector-num">5</span>
+            <span class="flow-connector-line" aria-hidden="true"><span class="flow-dot"></span></span>
+          </div>
+
+          <div class="flow-node" data-node="response" data-step="5" role="button" tabindex="0" aria-label="Step 5: The summary is returned straight back to the browser">
+            <span class="flow-node-icon" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none"><rect x="4" y="7" width="24" height="18" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M8 13h16M8 17h11M8 21h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </span>
+            <span class="flow-node-label">Summary</span>
+          </div>
+        </div>
+      </div>
+
+      <ol class="flow-steps" id="flow-steps">
+        <li class="flow-step" data-step="1" tabindex="0">
+          <span class="flow-step-num">1</span>
+          <div class="flow-step-body">
+            <h3>Browser calls a throttled API Gateway endpoint</h3>
+            <p>The pasted text and chosen length go to <code>POST /summarize</code>. This stage has a request-rate throttle attached, so a burst of automated requests is rejected before Lambda ever runs.</p>
+          </div>
+        </li>
+
+        <li class="flow-step" data-step="2" tabindex="0">
+          <span class="flow-step-num">2</span>
+          <div class="flow-step-body">
+            <h3>Lambda checks the daily request budget</h3>
+            <p>Before spending anything on Bedrock, Lambda tries to reserve one request against today's shared quota — a public, unauthenticated AI endpoint needs a real cost ceiling, not just a rate limit.</p>
+          </div>
+        </li>
+
+        <li class="flow-step" data-step="3" tabindex="0">
+          <span class="flow-step-num">3</span>
+          <div class="flow-step-body">
+            <h3>DynamoDB atomically checks and increments today's count</h3>
+            <p>One conditional <code>UpdateItem</code> call both reads and increments the counter, so two requests arriving at the same instant can't both slip through past the limit.</p>
+          </div>
+        </li>
+
+        <li class="flow-step" data-step="4" tabindex="0">
+          <span class="flow-step-num">4</span>
+          <div class="flow-step-body">
+            <h3>Lambda calls Amazon Bedrock's Nova Lite model</h3>
+            <p>The text, wrapped in a short instruction based on the length you picked, is sent to Nova Lite through Bedrock's Converse API — the same standardized interface Bedrock exposes across many different foundation models.</p>
+          </div>
+        </li>
+
+        <li class="flow-step" data-step="5" tabindex="0">
+          <span class="flow-step-num">5</span>
+          <div class="flow-step-body">
+            <h3>The summary is returned straight back to the browser</h3>
+            <p>No polling, no job queue — Nova Lite responds fast enough that this is a single synchronous request/response round trip, same as this site's non-AI endpoints.</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section class="use-cases" id="use-cases" aria-labelledby="use-cases-heading">
+      <div data-reveal>
+      <p class="eyebrow">Use Cases</p>
+      <h2 id="use-cases-heading">Where This Pattern Fits</h2>
+      <p class="muted section-intro">
+        A cheap, fast text model behind a simple API shows up anywhere an
+        app needs to condense text without standing up its own ML
+        infrastructure.
+      </p>
+      </div>
+      <div class="usecase-grid">
+        <div class="usecase-card">
+          <span class="usecase-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M7 9h10M7 13h10M7 17h6" stroke-linecap="round"/></svg>
+          </span>
+          <h3>Support ticket &amp; email triage</h3>
+          <p class="muted">Auto-generating a one-line summary of a long support thread or email chain so a human can decide what to read in full.</p>
+        </div>
+        <div class="usecase-card">
+          <span class="usecase-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 12l5 5L20 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <h3>Meeting notes &amp; transcripts</h3>
+          <p class="muted">Turning a raw transcript into a short recap — the same "short vs detailed" toggle this demo offers maps directly onto "recap" vs "full notes."</p>
+        </div>
+        <div class="usecase-card">
+          <span class="usecase-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="8.5" y="14" width="7" height="7" rx="1.5"/></svg>
+          </span>
+          <h3>Content moderation &amp; review queues</h3>
+          <p class="muted">Giving a reviewer a quick summary of a long user submission before they decide whether to read the whole thing.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="pricing" id="pricing" aria-labelledby="pricing-heading">
+      <div data-reveal>
+      <p class="eyebrow">Pricing</p>
+      <h2 id="pricing-heading">What This Actually Costs</h2>
+      <p class="muted section-intro">
+        Pay-per-use the whole way through — an
+        unused demo costs nothing. These are estimates based on public
+        AWS list pricing, not a guarantee.
+      </p>
+      </div>
+      <div class="pricing-layout">
+        <div class="pricing-slider">
+          <div class="pricing-card pricing-slider-card">
+            <p class="pricing-tier" id="pricing-slider-tier">Light volume</p>
+            <p class="pricing-amount" id="pricing-slider-amount">~$0<span class="pricing-period">/mo</span></p>
+            <p class="muted" id="pricing-slider-desc">
+              A handful of summaries a day, a small fraction of the daily
+              cap — Nova Lite is one of Bedrock's cheapest models per
+              token, so casual use costs a fraction of a cent.
+            </p>
+          </div>
+          <div class="pricing-slider-control">
+            <input
+              type="range"
+              class="pricing-slider-input"
+              id="pricing-slider-input"
+              min="0"
+              max="4"
+              step="1"
+              value="0"
+              aria-label="% of daily request cap reached"
+              aria-describedby="pricing-slider-tier pricing-slider-amount pricing-slider-desc pricing-slider-unit"
+            />
+            <div class="pricing-slider-ticks" aria-hidden="true">
+              <span>20%</span>
+              <span>40%</span>
+              <span>60%</span>
+              <span>80%</span>
+              <span>100%+</span>
+            </div>
+            <p class="pricing-slider-unit" id="pricing-slider-unit">% of daily request cap reached</p>
+          </div>
+        </div>
+        <div class="pricing-breakdown">
+          <h3>What drives the cost</h3>
+          <ul>
+            <li><strong>Bedrock (Nova Lite)</strong> — billed per input/output token; Nova Lite is priced well below most other Bedrock models, which is exactly why it fits a public demo.</li>
+            <li><strong>DynamoDB</strong> — a single tiny item per day for the usage counter; effectively free.</li>
+            <li><strong>Lambda &amp; API Gateway</strong> — billed per request; effectively free at this scale.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="decisions" id="design-decisions" aria-labelledby="decisions-heading">
+      <div data-reveal>
+        <p class="eyebrow">Design Decisions</p>
+        <h2 id="decisions-heading">Why I Built It This Way</h2>
+        <p class="muted section-intro">
+          A few choices here aren't the only way to build this — here's the
+          reasoning behind them.
+        </p>
+      </div>
+      <div class="decision-list">
+        <div class="decision-item">
+          <h3>Two independent limits, not just one</h3>
+          <p class="muted">
+            API Gateway's stage throttle stops a fast burst but can't cap
+            total cost over a day — a slow drip of requests just under
+            the rate limit could still run all day. The DynamoDB daily
+            counter closes that gap; each guards against a failure mode
+            the other one doesn't.
+          </p>
+        </div>
+        <div class="decision-item">
+          <h3>Pasted text only, no URL fetching or file upload</h3>
+          <p class="muted">
+            Fetching an arbitrary URL server-side turns this Lambda into
+            an open proxy, and file upload adds a whole presigned-POST
+            upload flow that's out of scope here. Pasted text keeps this
+            project's scope entirely about the Bedrock call itself.
+          </p>
+        </div>
+        <div class="decision-item">
+          <h3>The Converse API, not model-specific InvokeModel</h3>
+          <p class="muted">
+            Nova Lite's native request format works fine with a direct
+            <code>InvokeModel</code> call, but Bedrock's Converse API
+            gives every supported model the same request/response shape
+            — swapping in a different model later would mean changing
+            one <code>modelId</code> string, not rewriting the payload format.
+          </p>
+        </div>
+        <div class="decision-item">
+          <h3>An inference profile id, not the bare model id</h3>
+          <p class="muted">
+            <code>us.amazon.nova-lite-v1:0</code> is a cross-region
+            inference profile rather than a single-region model id --
+            newer Bedrock model families increasingly require this for
+            on-demand throughput, and it's set as a plain environment
+            variable so it's a one-line change if that requirement
+            shifts.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="decisions" id="what-id-change" aria-labelledby="change-heading">
+      <div data-reveal>
+        <p class="eyebrow">Next Iteration</p>
+        <h2 id="change-heading">What I'd Change Next</h2>
+        <p class="muted section-intro">
+          The gaps I know about: what I'd add before trusting this with real traffic or real data.
+        </p>
+      </div>
+      <div class="decision-list">
+        <div class="decision-item">
+          <h3>A per-visitor limit</h3>
+          <p class="muted">
+            The limits are global: a stage throttle plus a daily counter. That protects the budget, but one heavy visitor can use up everyone's allowance. I'd add a per-visitor cap on top.
+          </p>
+        </div>
+        <div class="decision-item">
+          <h3>An alarm when the daily cap is hit</h3>
+          <p class="muted">
+            Hitting the cap is the right behaviour, but nothing tells me it happened. An alarm on the counter would show whether the cap is set too low or someone is hammering the endpoint.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="architecture-diagram-section" id="architecture-diagram" aria-labelledby="architecture-diagram-heading">
+      <div data-reveal>
+        <p class="eyebrow">Architecture Diagram</p>
+        <h2 id="architecture-diagram-heading">Full Architecture Diagram</h2>
+        <p class="muted section-intro">
+          The complete AWS architecture diagram for this project, built with draw.io. Click it to expand full screen.
+        </p>
+      </div>
+      <button type="button" class="arch-diagram-trigger" id="arch-diagram-trigger" aria-label="Click to expand the Nova Lite Summarizer architecture diagram to full screen">
+        <img src="architecture.webp" alt="Nova Lite Summarizer AWS architecture diagram" class="arch-diagram-thumb" loading="lazy" width="1028" height="738" />
+        <span class="arch-diagram-expand-hint" aria-hidden="true">Click to expand</span>
+      </button>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-row">
+      <p>&copy; <span id="year"></span> McGinnis Architecture. All rights reserved.</p>
+      <div class="footer-right">
+        <nav aria-label="Footer navigation">
+          <a href="/">Home</a>
+          <a href="/#projects">Projects</a>
+          <a href="/#about">About</a>
+        </nav>
+        <div class="social-links">
+          <a href="https://www.linkedin.com/in/celebornmcginnis" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn profile">
+            <img src="/assets/linkedin.webp" alt="" width="52" height="53" />
+          </a>
+          <a href="https://github.com/CelebornMcGinnis/McGinnisArchitecture" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository">
+            <img src="/assets/github.webp" alt="" width="52" height="52" />
+          </a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <button type="button" class="back-to-top" id="back-to-top" aria-label="Back to top">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  </button>
+
+  <div class="mobile-sidebar" id="mobile-sidebar">
+    <div class="mobile-sidebar-backdrop" id="mobile-sidebar-backdrop"></div>
+    <div class="mobile-sidebar-rail">
+      <button type="button" class="mobile-sidebar-toggle" id="mobile-sidebar-toggle" aria-expanded="false" aria-controls="mobile-sidebar-panel" aria-label="Open menu">
+        <svg class="icon-expand" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+        </svg>
+        <svg class="icon-collapse" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+        </svg>
+      </button>
+      <a class="mobile-sidebar-home" href="/" aria-label="Home">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9h5v-5h2v5h5v-9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <button type="button" class="theme-toggle mobile-sidebar-rail-theme" id="theme-toggle-sidebar-rail" aria-pressed="false" aria-label="Toggle dark mode">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.6"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8l1.8-1.8M18 6l1.8-1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <nav class="mobile-sidebar-panel" id="mobile-sidebar-panel" aria-label="Mobile navigation" aria-hidden="true">
+      <a class="mobile-sidebar-link" href="/">Home</a>
+      <details class="mobile-sidebar-group" open>
+        <summary class="mobile-sidebar-group-summary">Projects</summary>
+        <div class="mobile-sidebar-group-content">
+        <a class="mobile-sidebar-sublink" href="/project/contactform/project1.html">Contact Form</a>
+        <a class="mobile-sidebar-sublink" href="/project/containers/index.html">Container Orchestration</a>
+        <a class="mobile-sidebar-sublink" href="/project/datalake/index.html">Data Lake &amp; Analytics</a>
+        <a class="mobile-sidebar-sublink" href="/project/habits/project6.html">Habit Tracker</a>
+        <a class="mobile-sidebar-sublink" href="/project/linkedin/index.html">LinkedIn Post Pipeline</a>
+        <a class="mobile-sidebar-sublink" href="/project/gallery/project5.html">Moderated Image Gallery</a>
+        <a class="mobile-sidebar-sublink" href="/project/polling/project2.html">Movie Poll</a>
+        <a class="mobile-sidebar-sublink" href="/project/dr/index.html">Multi-Region Disaster Recovery</a>
+        <details class="mobile-sidebar-subgroup" open>
+          <summary class="mobile-sidebar-group-label">Nova Lite Summarizer</summary>
+          <a class="mobile-sidebar-sublink" href="#demo">Try It</a>
+          <a class="mobile-sidebar-sublink" href="#how-it-works">How It Works</a>
+          <a class="mobile-sidebar-sublink" href="#use-cases">Use Cases</a>
+          <a class="mobile-sidebar-sublink" href="#pricing">Pricing</a>
+          <a class="mobile-sidebar-sublink" href="#design-decisions">Design Decisions</a>
+          <a class="mobile-sidebar-sublink" href="#what-id-change">What I'd Change</a>
+        </details>
+        <a class="mobile-sidebar-sublink" href="/project/orders/project8.html">Order Processing</a>
+        <a class="mobile-sidebar-sublink" href="/project/opsdash/index.html">Real-Time Operations Dashboard</a>
+        <a class="mobile-sidebar-sublink" href="/project/fanningsns/project3.html">SNS Notifications</a>
+        <a class="mobile-sidebar-sublink" href="/project/vpc/index.html">VPC Network Design</a>
+        <a class="mobile-sidebar-sublink" href="/project/chatbot/project9.html">Website Chatbot</a>
+        <a class="mobile-sidebar-sublink" href="/project/workflow/project4.html">Workflow Visualizer</a>
+        <a class="mobile-sidebar-sublink" href="/#projects">View All Projects</a>
+        </div>
+      </details>
+      <a class="mobile-sidebar-link" href="/#about">About</a>
+      <button type="button" class="theme-toggle mobile-sidebar-link mobile-sidebar-theme-toggle" id="theme-toggle-sidebar-panel" aria-pressed="false" aria-label="Toggle dark mode">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.6"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8l1.8-1.8M18 6l1.8-1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        <span>Dark Mode</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="config.js"></script>
+  <div class="arch-diagram-lightbox" id="arch-diagram-lightbox" aria-hidden="true">
+    <button type="button" class="arch-diagram-lightbox-close" id="arch-diagram-lightbox-close" aria-label="Close diagram">&times;</button>
+    <img src="architecture.webp" alt="Nova Lite Summarizer AWS architecture diagram, expanded" class="arch-diagram-lightbox-img" width="1028" height="738" />
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

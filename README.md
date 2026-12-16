@@ -40,7 +40,6 @@ Guided tours of two larger applications.
 | Project | What you can see | AWS services |
 | --- | --- | --- |
 | **[PaydayCompass](https://mcginnisarchitecture.com/project/paydaycompass/index.html)** | A serverless personal finance app with budgets, recurring bills and a payday calculator. The page walks through its architecture and four of its flows. | Cognito, API Gateway, Lambda, DynamoDB, Bedrock, SES, CloudFront |
-| **[LinkedIn Post Pipeline](https://mcginnisarchitecture.com/project/linkedin/index.html)** | AI-drafted posts that wait for human approval, then publish on an exact schedule. | Bedrock, Lambda, EventBridge Scheduler, DynamoDB, SES, Cognito |
 
 ## Reference builds
 
@@ -66,6 +65,28 @@ Documented designs with in-browser simulations. They are not deployed, which avo
 - Email: [contact@mcginnisarchitecture.com](mailto:contact@mcginnisarchitecture.com)
 - LinkedIn: [celebornmcginnis](https://www.linkedin.com/in/celebornmcginnis)
 
+## Source code
+
+A snapshot of the source behind the live demos, the reference builds and a basic version of PaydayCompass, shared to show how the projects are built. It is not kept in sync with every change to the live site. For how each one fits together, see [ARCHITECTURE.md](ARCHITECTURE.md).
+
+```
+projects/<name>/
+  frontend/         static page and script
+  backend/          Lambda handlers (Python)
+  infrastructure/   standalone template, where one exists
+  README.md         what it does and how it fits together
+cdk/lib/            the CDK stack for each project
+shared/styles.css   the stylesheet every page uses
+ARCHITECTURE.md     design decisions, tradeoffs, cost and security notes
+```
+
+- **Nothing here is wired to a real account.** Account IDs, domains, email addresses and API endpoints were removed. `cdk/lib/config.example.ts` lists the placeholder values the stacks expect.
+- **`frontend/config.js` files are templates.** The `__API_ENDPOINT__` style tokens are filled in at deploy time with the real stack outputs.
+- **Pages expect to be served from a site root.** They use absolute paths such as `/styles.css` and `/assets/...`, so a page opened on its own will not look right.
+- **Reference builds** (container orchestration, data lake, multi-region DR, real-time operations dashboard, VPC network design) have real stack files, but the stacks are deliberately never deployed. Their pages simulate everything in the browser.
+- **PaydayCompass** here is the walkthrough page only, with no backend.
+- **Checks:** every push type-checks the stack files with `tsc` and scans the history for secrets with gitleaks.
+
 ---
 
-© 2026 Celeborn McGinnis. All rights reserved. This repository describes the work and does not contain its source code.
+© 2026 Celeborn McGinnis. All rights reserved.

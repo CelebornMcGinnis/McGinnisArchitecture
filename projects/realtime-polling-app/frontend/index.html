@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <script src="/assets/theme-init.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Movie Poll — McGinnis Architecture</title>
+  <meta name="description" content="A real-time voting demo built on API Gateway WebSockets, Lambda, and DynamoDB." />
+  <link rel="icon" type="image/png" href="/assets/favicon.png" />
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f7fb" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1320" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body id="top">
+  <header class="site-header">
+    <div class="site-header-inner">
+      <div class="brand-row">
+        <a class="logo-mark" href="/" aria-label="McGinnis Architecture home">
+          <img class="logo-light" src="/assets/logo.webp" alt="McGinnis Architecture" width="376" height="120" />
+          <img class="logo-dark" src="/assets/logo_darkmode.webp" alt="McGinnis Architecture" width="383" height="120" />
+        </a>
+      </div>
+      <img class="top-mark" src="/assets/heart-badge.webp" alt="" aria-hidden="true" width="168" height="56" />
+      <nav aria-label="Main navigation">
+        <a href="/">Home</a>
+        <details class="nav-dropdown">
+          <summary>Projects</summary>
+          <div class="nav-dropdown-menu">
+            <a href="/project/contactform/project1.html">Contact Form</a>
+            <a href="/project/containers/index.html">Container Orchestration</a>
+            <a href="/project/datalake/index.html">Data Lake &amp; Analytics</a>
+            <a href="/project/habits/project6.html">Habit Tracker</a>
+            <a href="/project/linkedin/index.html">LinkedIn Post Pipeline</a>
+            <a href="/project/gallery/project5.html">Moderated Image Gallery</a>
+            <details class="nav-dropdown-subsection" open>
+              <summary class="nav-dropdown-group-label">Movie Poll</summary>
+              <a class="nav-dropdown-sublink" href="#poll">Live Poll</a>
+              <a class="nav-dropdown-sublink" href="#how-it-works">How It Works</a>
+              <a class="nav-dropdown-sublink" href="#use-cases">Use Cases</a>
+              <a class="nav-dropdown-sublink" href="#pricing">Pricing</a>
+              <a class="nav-dropdown-sublink" href="#design-decisions">Design Decisions</a>
+              <a class="nav-dropdown-sublink" href="#what-id-change">What I'd Change</a>
+            </details>
+            <a href="/project/dr/index.html">Multi-Region Disaster Recovery</a>
+            <a href="/project/summarizer/project7.html">Nova Lite Summarizer</a>
+            <a href="/project/orders/project8.html">Order Processing</a>
+            <a href="/project/opsdash/index.html">Real-Time Operations Dashboard</a>
+            <a href="/project/fanningsns/project3.html">SNS Notifications</a>
+            <a href="/project/vpc/index.html">VPC Network Design</a>
+            <a href="/project/chatbot/project9.html">Website Chatbot</a>
+            <a href="/project/workflow/project4.html">Workflow Visualizer</a>
+            <a class="nav-dropdown-all" href="/#projects">View All Projects</a>
+          </div>
+        </details>
+        <a href="/#about">About</a>
+              <button type="button" class="theme-toggle theme-toggle-icon-btn" id="theme-toggle" aria-pressed="false" aria-label="Toggle dark mode">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.6"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8l1.8-1.8M18 6l1.8-1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow">Project</p>
+      <h1>Movie Poll</h1>
+      <p>
+        Cast a vote and watch it move — this poll runs over a persistent
+        WebSocket connection through API Gateway, Lambda, and DynamoDB.
+        No polling, no refreshing: when a vote lands anywhere, every open
+        tab watching this page updates on its own.
+      </p>
+      <div class="hero-actions">
+        <a class="button-link" href="#how-it-works">See How It Works</a>
+        <a class="button-link" href="#use-cases">Use Cases</a>
+        <a class="button-link" href="#pricing">Pricing</a>
+        <a class="button-link" href="#design-decisions">Design Decisions</a>
+        <a class="button-link" href="#architecture-diagram">Architecture Diagram</a>
+      </div>
+    </section>
+
+    <section class="card poll-card" id="poll" aria-labelledby="poll-heading">
+      <div>
+        <p class="eyebrow">Demo</p>
+        <h2 id="poll-heading">If You Were a Movie, What Movie Would You Be?</h2>
+        <p class="muted">
+          Pick the one that fits. Your vote goes out over an open WebSocket
+          connection to a Lambda function, updates the tallies in DynamoDB,
+          and gets broadcast back to every connected browser — including
+          this one — in real time.
+        </p>
+        <p class="muted small-note">
+          Each option pairs a movie with a one-line description of the
+          mood or energy behind it — not a plot summary, more of a vibe
+          check. Pick whichever one matches how you're feeling right now.
+        </p>
+        <p class="muted small-note">
+          <strong>Privacy notice:</strong> your browser stores a random,
+          anonymous ID in <code>localStorage</code> — not a cookie — so the
+          poll remembers which option is yours. Nothing personally
+          identifiable is collected, and it's never sent anywhere beyond
+          this one poll.
+        </p>
+        <p class="muted small-note">
+          Changed your mind? Tap a different option any time — your vote
+          moves with you.
+        </p>
+        <p class="muted small-note">
+          <strong>Try this:</strong> open this page in a second tab and
+          vote there. Watch this tab's chart update on its own — that's
+          the WebSocket push, not a page refresh.
+        </p>
+        <div class="poll-status" id="poll-status" data-state="connecting">Connecting…</div>
+      </div>
+
+      <div class="poll-panel">
+        <div class="poll-total" id="poll-total">0 votes</div>
+        <div class="poll-rows" id="poll-rows">
+          <p class="muted small-note">Loading live results…</p>
+        </div>
+      </div>
+
+      <div class="poll-activity">
+        <p class="eyebrow">Live Activity</p>
+        <ul class="poll-feed" id="poll-feed" aria-live="polite"></ul>
+      </div>
+    </section>
+
+    <section class="how-it-works" id="how-it-works" aria-labelledby="how-it-works-heading">
+      <div data-reveal>
+        <p class="eyebrow">Architecture</p>
+        <h2 id="how-it-works-heading">How It Works</h2>
+        <p class="muted section-intro">
+          This isn't a series of one-off requests — it's a single WebSocket
+          connection that stays open the whole time you're on this page.
+          Step 1 happens once, when you arrive. Steps 2 through 5 repeat
+          every single time anyone votes, without ever reconnecting. Click
+          any numbered step to jump to it, or let it play through on its
+          own.
+        </p>
+      </div>
+
+      <div class="flow-diagram-sentinel" aria-hidden="true"></div>
+      <div class="flow-diagram ws-diagram" id="flow-diagram">
+        <svg class="ws-loop-svg" id="ws-loop-svg" aria-hidden="true" focusable="false">
+          <defs>
+            <clipPath id="ws-loop-clip">
+              <rect id="ws-loop-clip-rect" x="0" y="0" width="0" height="0"></rect>
+            </clipPath>
+          </defs>
+          <path id="ws-loop-path" fill="none" clip-path="url(#ws-loop-clip)"></path>
+        </svg>
+        <p class="ws-loop-label" id="ws-loop-label" aria-hidden="true">WebSocket stays open</p>
+
+        <div class="ws-track">
+          <div class="flow-node" data-node="browser">
+            <span class="flow-node-icon" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none"><rect x="3" y="6" width="26" height="18" rx="2" stroke="currentColor" stroke-width="2"/><path d="M3 11h26" stroke="currentColor" stroke-width="2"/><path d="M11 28h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 24v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </span>
+            <span class="flow-node-label">Browser</span>
+          </div>
+
+          <div class="ws-arrow" id="ws-arrow-connect">
+            <span class="ws-line ws-line-l" id="ws-line-l"></span>
+            <svg class="ws-crack" id="ws-crack" viewBox="0 0 16 20" aria-hidden="true"><path d="M6 2L11 9L4 12L10 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="ws-line ws-line-r" id="ws-line-r"></span>
+            <span class="ws-dot" id="ws-dot-connect"></span>
+            <button type="button" class="ws-step" data-step="1" aria-label="Step 1: Connect">1</button>
+          </div>
+
+          <div class="ws-loop-group" id="ws-loop-group">
+            <div class="ws-arrow-stub" id="ws-arrow-stub-apigw">
+              <span class="ws-line hide-after"></span>
+              <span class="ws-dot" id="ws-dot-vote-stub-a"></span>
+            </div>
+
+            <div class="flow-node" data-node="apigateway">
+              <span class="flow-node-icon" aria-hidden="true">
+                <img src="/assets/aws-icons/apigateway.png" alt="" width="80" height="80" />
+              </span>
+              <span class="flow-node-label">API Gateway</span>
+            </div>
+
+            <div class="ws-arrow" id="ws-arrow-vote">
+              <span class="ws-line"></span>
+              <span class="ws-dot" id="ws-dot-vote"></span>
+              <button type="button" class="ws-step ws-step-top" data-step="2" aria-label="Step 2: Vote sent">2</button>
+              <button type="button" class="ws-step ws-step-bottom" data-step="5" aria-label="Step 5: Broadcast">5</button>
+            </div>
+
+            <div class="flow-node" data-node="lambda">
+              <span class="flow-node-icon" aria-hidden="true">
+                <img src="/assets/aws-icons/lambda.png" alt="" width="80" height="80" />
+              </span>
+              <span class="flow-node-label">Lambda</span>
+            </div>
+
+            <div class="ws-arrow-stub" id="ws-arrow-stub-lambda">
+              <span class="ws-line hide-before"></span>
+              <span class="ws-dot" id="ws-dot-vote-stub-b"></span>
+            </div>
+
+            <div class="ws-arrow" id="ws-arrow-tally">
+              <span class="ws-line"></span>
+              <span class="ws-dot" id="ws-dot-tally"></span>
+              <button type="button" class="ws-step ws-step-top" data-step="3" aria-label="Step 3: Tally updates">3</button>
+              <button type="button" class="ws-step ws-step-bottom" data-step="4" aria-label="Step 4: Tallies read back">4</button>
+            </div>
+
+            <div class="flow-node" data-node="dynamodb">
+              <span class="flow-node-icon" aria-hidden="true">
+                <img src="/assets/aws-icons/dynamodb.png" alt="" width="80" height="80" />
+              </span>
+              <span class="flow-node-label">DynamoDB</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <ol class="flow-steps" id="flow-steps">
+        <li class="flow-step" data-step="1" tabindex="0">
+          <span class="flow-step-num">1</span>
+          <div class="flow-step-body">
+            <h3>Connect</h3>
+            <p>Your browser opens a WebSocket connection to API Gateway when this page loads — this happens once. It stays open, ready for anything that happens next, until you leave.</p>
+          </div>
+        </li>
+        <li class="flow-step" data-step="2" tabindex="0">
+          <span class="flow-step-num">2</span>
+          <div class="flow-step-body">
+            <h3>Vote sent</h3>
+            <p>Tapping an option sends a small message over that already-open connection to a Lambda function — no new request, no reconnecting, no page reload.</p>
+          </div>
+        </li>
+        <li class="flow-step" data-step="3" tabindex="0">
+          <span class="flow-step-num">3</span>
+          <div class="flow-step-body">
+            <h3>Tally updates</h3>
+            <p>Lambda records your choice and updates the shared vote counts in DynamoDB — changing your vote moves the count instead of adding a duplicate.</p>
+          </div>
+        </li>
+        <li class="flow-step" data-step="4" tabindex="0">
+          <span class="flow-step-num">4</span>
+          <div class="flow-step-body">
+            <h3>Tallies read back</h3>
+            <p>That same Lambda function reads the fresh totals for every option back out of DynamoDB, ready to send.</p>
+          </div>
+        </li>
+        <li class="flow-step" data-step="5" tabindex="0">
+          <span class="flow-step-num">5</span>
+          <div class="flow-step-body">
+            <h3>Broadcast</h3>
+            <p>Lambda pushes the updated results back out through API Gateway to every open connection at once — including yours, without you doing anything.</p>
+          </div>
+        </li>
+      </ol>
+      <p class="muted small-note ws-close-note">
+        Steps 2 through 5 can repeat any number of times — that's what happens
+        every time anyone votes. The connection itself only closes when you
+        actually leave the page, at which point it disconnects cleanly rather
+        than staying open in the background.
+      </p>
+    </section>
+
+    <section class="use-cases" id="use-cases" aria-labelledby="use-cases-heading">
+      <div data-reveal>
+        <p class="eyebrow">Use Cases</p>
+        <h2 id="use-cases-heading">Where This Pattern Fits</h2>
+        <p class="muted section-intro">
+          This real-time push pattern isn't specific to a movie poll — the
+          same WebSocket API + Lambda + DynamoDB combination covers anything
+          that needs to update instantly across multiple viewers at once.
+        </p>
+      </div>
+      <div class="usecase-grid">
+        <div class="usecase-card">
+          <span class="usecase-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M4 4h16v12H9l-4 4V4z" stroke-linejoin="round" />
+              <line x1="8" y1="9" x2="16" y2="9" />
+              <line x1="8" y1="12.5" x2="13" y2="12.5" />
+            </svg>
+          </span>
+          <h3>Live audience Q&amp;A and polling</h3>
+          <p class="muted">
+            Conference talks, webinars, or classrooms where the audience
+            votes or asks questions and everyone sees results shift live,
+            without refreshing anything.
+          </p>
+        </div>
+        <div class="usecase-card">
+          <span class="usecase-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <rect x="3" y="3" width="7" height="9" rx="1" />
+              <rect x="14" y="3" width="7" height="5" rx="1" />
+              <rect x="14" y="12" width="7" height="9" rx="1" />
+              <rect x="3" y="16" width="7" height="5" rx="1" />
+            </svg>
+          </span>
+          <h3>Real-time dashboards</h3>
+          <p class="muted">
+            Order status boards, live metrics, or ticket queues that need
+            to reflect changes the instant they happen instead of on a
+            fixed refresh interval.
+          </p>
+        </div>
+        <div class="usecase-card">
+          <span class="usecase-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <circle cx="8" cy="9" r="3" />
+              <circle cx="17" cy="9" r="3" />
+              <path d="M3 20c0-3 2.5-5 5-5s5 2 5 5" />
+              <path d="M12 20c0-3 2.5-5 5-5s4 2 4 5" />
+            </svg>
+          </span>
+          <h3>Collaborative &amp; multiplayer features</h3>
+          <p class="muted">
+            Shared cursors, "who's online" presence indicators, or
+            lightweight multiplayer state — anywhere multiple people need
+            to see the same live picture at once.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="pricing" id="pricing" aria-labelledby="pricing-heading">
+      <div data-reveal>
+        <p class="eyebrow">Pricing</p>
+        <h2 id="pricing-heading">What This Actually Costs</h2>
+        <p class="muted section-intro">
+          Every piece of this architecture is pay-per-use, but WebSocket
+          connections add a cost dimension a plain HTTP API doesn't have:
+          you pay for connection time, not just requests. These are
+          estimates based on public AWS list pricing, not a guarantee.
+        </p>
+      </div>
+      <div class="pricing-layout">
+        <div class="pricing-slider">
+          <div class="pricing-card pricing-slider-card">
+            <p class="pricing-tier" id="pricing-slider-tier">Low volume</p>
+            <p class="pricing-amount" id="pricing-slider-amount">~$0<span class="pricing-period">/mo</span></p>
+            <p class="muted" id="pricing-slider-desc">
+              Casual portfolio traffic — a handful of visitors keeping a
+              tab open here and there. Comfortably inside free-tier-level
+              cost for Lambda and DynamoDB, with negligible WebSocket
+              charges.
+            </p>
+          </div>
+          <div class="pricing-slider-control">
+            <input
+              type="range"
+              class="pricing-slider-input"
+              id="pricing-slider-input"
+              min="0"
+              max="4"
+              step="1"
+              value="0"
+              aria-label="Concurrent connections"
+              aria-describedby="pricing-slider-tier pricing-slider-amount pricing-slider-desc pricing-slider-unit"
+            />
+            <div class="pricing-slider-ticks" aria-hidden="true">
+              <span>5</span>
+              <span>50</span>
+              <span>500</span>
+              <span>2K</span>
+              <span>5K+</span>
+            </div>
+            <p class="pricing-slider-unit" id="pricing-slider-unit">Concurrent connections</p>
+          </div>
+        </div>
+        <div class="pricing-breakdown">
+          <h3>What drives the cost</h3>
+          <ul>
+            <li><strong>API Gateway (WebSocket)</strong> — billed per million messages sent, plus per million connection-minutes for every second a socket stays open, even idle.</li>
+            <li><strong>Lambda</strong> — three functions (connect, disconnect, vote), each billed per request and per millisecond of compute time.</li>
+            <li><strong>DynamoDB</strong> — on-demand pricing per read/write; the vote broadcast currently scans the full connections table on every vote, which is fine at demo scale but is the first thing that'd need to change at real scale.</li>
+            <li><strong>S3 + CloudFront</strong> — a few cents a month at most, same as the rest of this static site.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="decisions" id="design-decisions" aria-labelledby="decisions-heading">
+      <div data-reveal>
+        <p class="eyebrow">Design Decisions</p>
+        <h2 id="decisions-heading">Why I Built It This Way</h2>
+        <p class="muted section-intro">
+          A few choices here aren't the only way to build this — here's the
+          reasoning behind them.
+        </p>
+      </div>
+      <div class="decision-list">
+        <div class="decision-item">
+          <h3>A WebSocket API instead of polling</h3>
+          <p class="muted">
+            Having the browser poll for updates every few seconds would
+            have been simpler to build. I chose the WebSocket API
+            anyway, because the payoff is worth the extra complexity:
+            two tabs on this page update each other instantly, with no
+            visible lag — a much stronger demonstration of real-time
+            push architecture than a polling loop would be.
+          </p>
+        </div>
+        <div class="decision-item">
+          <h3>Three DynamoDB tables instead of one</h3>
+          <p class="muted">
+            Connections, votes, and tallies each answer a different
+            question, so each gets its own table with its own natural
+            key. DynamoDB supports "single-table design" for cases
+            where minimizing table count matters at scale, but for a
+            project this size, three small, clearly-named tables are
+            easier to read and reason about than one table doing three
+            jobs at once.
+          </p>
+        </div>
+        <div class="decision-item">
+          <h3>Separate Lambda functions per event</h3>
+          <p class="muted">
+            <code>$connect</code>, <code>$disconnect</code>, and
+            <code>vote</code>/<code>sync</code> each get their own
+            function instead of one large Lambda branching on event
+            type. Smaller functions are easier to read in isolation,
+            and CloudWatch logs stay naturally separated by concern
+            instead of interleaving unrelated events.
+          </p>
+        </div>
+        <div class="decision-item">
+          <h3>Sync-after-connect, not push-from-connect</h3>
+          <p class="muted">
+            Pushing initial results to a client from inside its own
+            <code>$connect</code> invocation is an unreliable pattern in
+            API Gateway's WebSocket API — a connection isn't always
+            immediately postable during its own connect event. Instead,
+            the client asks for results in a separate message right
+            after opening, which sidesteps that race entirely.
+          </p>
+        </div>
+        <div class="decision-item">
+          <h3>Sequential writes instead of a transaction</h3>
+          <p class="muted">
+            Recording a vote and updating both the new and old
+            option's tallies happens as two or three separate DynamoDB
+            calls, not one atomic transaction. A production vote
+            system handling real stakes should use a transaction so a
+            mid-request failure can't leave the tally out of sync. For
+            a demo poll, the added complexity wasn't worth it — and
+            that tradeoff is documented directly in the code, not left
+            as a silent shortcut.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="decisions" id="what-id-change" aria-labelledby="change-heading">
+      <div data-reveal>
+        <p class="eyebrow">Next Iteration</p>
+        <h2 id="change-heading">What I'd Change Next</h2>
+        <p class="muted section-intro">
+          The gaps I know about: what I'd add before trusting this with real traffic or real data.
+        </p>
+      </div>
+      <div class="decision-list">
+        <div class="decision-item">
+          <h3>A transaction for the vote write</h3>
+          <p class="muted">
+            Recording a vote is a few separate DynamoDB calls, so a failure partway through could leave the tallies off by one. For anything with real stakes I'd switch to a single transaction.
+          </p>
+        </div>
+        <div class="decision-item">
+          <h3>Throttling and alarms</h3>
+          <p class="muted">
+            Nothing limits how fast one connection can vote, and no alarm would tell me the WebSocket handlers started failing. Both are small additions I'd make before putting real traffic on it.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="architecture-diagram-section" id="architecture-diagram" aria-labelledby="architecture-diagram-heading">
+      <div data-reveal>
+        <p class="eyebrow">Architecture Diagram</p>
+        <h2 id="architecture-diagram-heading">Full Architecture Diagram</h2>
+        <p class="muted section-intro">
+          The complete AWS architecture diagram for this project, built with draw.io. Click it to expand full screen.
+        </p>
+      </div>
+      <button type="button" class="arch-diagram-trigger" id="arch-diagram-trigger" aria-label="Click to expand the Movie Poll architecture diagram to full screen">
+        <img src="architecture.webp" alt="Movie Poll AWS architecture diagram" class="arch-diagram-thumb" loading="lazy" width="1028" height="678" />
+        <span class="arch-diagram-expand-hint" aria-hidden="true">Click to expand</span>
+      </button>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-row">
+      <p>&copy; <span id="year"></span> McGinnis Architecture. All rights reserved.</p>
+      <div class="footer-right">
+        <nav aria-label="Footer navigation">
+          <a href="/">Home</a>
+          <a href="/#projects">Projects</a>
+          <a href="/#about">About</a>
+        </nav>
+        <div class="social-links">
+          <a href="https://www.linkedin.com/in/celebornmcginnis" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn profile">
+            <img src="/assets/linkedin.webp" alt="" width="52" height="53" />
+          </a>
+          <a href="https://github.com/CelebornMcGinnis/McGinnisArchitecture" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository">
+            <img src="/assets/github.webp" alt="" width="52" height="52" />
+          </a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <button type="button" class="back-to-top" id="back-to-top" aria-label="Back to top">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  </button>
+
+  <div class="mobile-sidebar" id="mobile-sidebar">
+    <div class="mobile-sidebar-backdrop" id="mobile-sidebar-backdrop"></div>
+    <div class="mobile-sidebar-rail">
+      <button type="button" class="mobile-sidebar-toggle" id="mobile-sidebar-toggle" aria-expanded="false" aria-controls="mobile-sidebar-panel" aria-label="Open menu">
+        <svg class="icon-expand" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+        </svg>
+        <svg class="icon-collapse" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+        </svg>
+      </button>
+      <a class="mobile-sidebar-home" href="/" aria-label="Home">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9h5v-5h2v5h5v-9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <button type="button" class="theme-toggle mobile-sidebar-rail-theme" id="theme-toggle-sidebar-rail" aria-pressed="false" aria-label="Toggle dark mode">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.6"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8l1.8-1.8M18 6l1.8-1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <nav class="mobile-sidebar-panel" id="mobile-sidebar-panel" aria-label="Mobile navigation" aria-hidden="true">
+      <a class="mobile-sidebar-link" href="/">Home</a>
+      <details class="mobile-sidebar-group" open>
+        <summary class="mobile-sidebar-group-summary">Projects</summary>
+        <div class="mobile-sidebar-group-content">
+        <a class="mobile-sidebar-sublink" href="/project/contactform/project1.html">Contact Form</a>
+        <a class="mobile-sidebar-sublink" href="/project/containers/index.html">Container Orchestration</a>
+        <a class="mobile-sidebar-sublink" href="/project/datalake/index.html">Data Lake &amp; Analytics</a>
+        <a class="mobile-sidebar-sublink" href="/project/habits/project6.html">Habit Tracker</a>
+        <a class="mobile-sidebar-sublink" href="/project/linkedin/index.html">LinkedIn Post Pipeline</a>
+        <a class="mobile-sidebar-sublink" href="/project/gallery/project5.html">Moderated Image Gallery</a>
+        <details class="mobile-sidebar-subgroup" open>
+          <summary class="mobile-sidebar-group-label">Movie Poll</summary>
+          <a class="mobile-sidebar-sublink" href="#poll">Live Poll</a>
+          <a class="mobile-sidebar-sublink" href="#how-it-works">How It Works</a>
+          <a class="mobile-sidebar-sublink" href="#use-cases">Use Cases</a>
+          <a class="mobile-sidebar-sublink" href="#pricing">Pricing</a>
+          <a class="mobile-sidebar-sublink" href="#design-decisions">Design Decisions</a>
+          <a class="mobile-sidebar-sublink" href="#what-id-change">What I'd Change</a>
+        </details>
+        <a class="mobile-sidebar-sublink" href="/project/dr/index.html">Multi-Region Disaster Recovery</a>
+        <a class="mobile-sidebar-sublink" href="/project/summarizer/project7.html">Nova Lite Summarizer</a>
+        <a class="mobile-sidebar-sublink" href="/project/orders/project8.html">Order Processing</a>
+        <a class="mobile-sidebar-sublink" href="/project/opsdash/index.html">Real-Time Operations Dashboard</a>
+        <a class="mobile-sidebar-sublink" href="/project/fanningsns/project3.html">SNS Notifications</a>
+        <a class="mobile-sidebar-sublink" href="/project/vpc/index.html">VPC Network Design</a>
+        <a class="mobile-sidebar-sublink" href="/project/chatbot/project9.html">Website Chatbot</a>
+        <a class="mobile-sidebar-sublink" href="/project/workflow/project4.html">Workflow Visualizer</a>
+        <a class="mobile-sidebar-sublink" href="/#projects">View All Projects</a>
+        </div>
+      </details>
+      <a class="mobile-sidebar-link" href="/#about">About</a>
+      <button type="button" class="theme-toggle mobile-sidebar-link mobile-sidebar-theme-toggle" id="theme-toggle-sidebar-panel" aria-pressed="false" aria-label="Toggle dark mode">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.6"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8l1.8-1.8M18 6l1.8-1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        <span>Dark Mode</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="config.js"></script>
+  <div class="arch-diagram-lightbox" id="arch-diagram-lightbox" aria-hidden="true">
+    <button type="button" class="arch-diagram-lightbox-close" id="arch-diagram-lightbox-close" aria-label="Close diagram">&times;</button>
+    <img src="architecture.webp" alt="Movie Poll AWS architecture diagram, expanded" class="arch-diagram-lightbox-img" width="1028" height="678" />
+  </div>
+
+  <script src="script.js"></script>
+  <script src="diagram.js"></script>
+</body>
+</html>

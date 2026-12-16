@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <script src="/assets/theme-init.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Real-Time Operations Dashboard — McGinnis Architecture</title>
+  <meta name="description" content="A reference architecture for a Kinesis-fed operations dashboard — Kinesis Data Streams, Lambda aggregation, DynamoDB rollups. Fully designed, never deployed; the demo below runs entirely in your browser." />
+  <link rel="icon" type="image/png" href="/assets/favicon.png" />
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f7fb" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1320" />
+  <link rel="stylesheet" href="../../styles.css" />
+</head>
+<body id="top">
+  <header class="site-header">
+    <div class="site-header-inner">
+      <div class="brand-row">
+        <a class="logo-mark" href="/" aria-label="McGinnis Architecture home">
+          <img class="logo-light" src="/assets/logo.webp" alt="McGinnis Architecture" width="376" height="120" />
+          <img class="logo-dark" src="/assets/logo_darkmode.webp" alt="McGinnis Architecture" width="383" height="120" />
+        </a>
+      </div>
+      <img class="top-mark" src="/assets/heart-badge.webp" alt="" aria-hidden="true" width="168" height="56" />
+      <nav aria-label="Main navigation">
+        <a href="/">Home</a>
+        <details class="nav-dropdown">
+          <summary>Projects</summary>
+          <div class="nav-dropdown-menu">
+            <a href="/project/contactform/project1.html">Contact Form</a>
+            <a href="/project/containers/index.html">Container Orchestration</a>
+            <a href="/project/datalake/index.html">Data Lake &amp; Analytics</a>
+            <a href="/project/habits/project6.html">Habit Tracker</a>
+            <a href="/project/linkedin/index.html">LinkedIn Post Pipeline</a>
+            <a href="/project/gallery/project5.html">Moderated Image Gallery</a>
+            <a href="/project/polling/project2.html">Movie Poll</a>
+            <a href="/project/dr/index.html">Multi-Region Disaster Recovery</a>
+            <a href="/project/summarizer/project7.html">Nova Lite Summarizer</a>
+            <a href="/project/orders/project8.html">Order Processing</a>
+            <details class="nav-dropdown-subsection" open>
+              <summary class="nav-dropdown-group-label">Real-Time Operations Dashboard</summary>
+              <a class="nav-dropdown-sublink" href="#demo">Try It</a>
+              <a class="nav-dropdown-sublink" href="#how-it-works">How It Works</a>
+              <a class="nav-dropdown-sublink" href="#use-cases">Use Cases</a>
+              <a class="nav-dropdown-sublink" href="#pricing">Pricing</a>
+              <a class="nav-dropdown-sublink" href="#design-decisions">Design Decisions</a>
+              <a class="nav-dropdown-sublink" href="#what-id-change">What I'd Change</a>
+            </details>
+            <a href="/project/fanningsns/project3.html">SNS Notifications</a>
+            <a href="/project/vpc/index.html">VPC Network Design</a>
+            <a href="/project/chatbot/project9.html">Website Chatbot</a>
+            <a href="/project/workflow/project4.html">Workflow Visualizer</a>
+            <a class="nav-dropdown-all" href="/#projects">View All Projects</a>
+          </div>
+        </details>
+        <a href="/#about">About</a>
+              <button type="button" class="theme-toggle theme-toggle-icon-btn" id="theme-toggle" aria-pressed="false" aria-label="Toggle dark mode">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.6"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8l1.8-1.8M18 6l1.8-1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow">Project</p>
+      <h1 class="hero-title-compact">Real-Time Operations Dashboard</h1>
+      <div class="reference-build-notice">
+        This AWS architecture is fully designed and documented below, but intentionally not deployed — Kinesis Data Streams bills per shard-hour (~$15–20/month minimum) even at idle, which isn't justified for a portfolio demo. The chart below is driven by a simulated event stream running entirely in your browser.
+      </div>
+      <p>
+        Kinesis Data Streams ingests a continuous flow of events, a Lambda
+        consumer aggregates them in near real time, and DynamoDB holds the
+        rollups a dashboard can poll — the same shape as a production
+        operations or observability dashboard, minus the always-on
+        infrastructure bill.
+      </p>
+      <div class="hero-actions">
+        <a class="button-link" href="#how-it-works">See How It Works</a>
+        <a class="button-link" href="#use-cases">Use Cases</a>
+        <a class="button-link" href="#pricing">Pricing</a>
+        <a class="button-link" href="#design-decisions">Design Decisions</a>
+        <a class="button-link" href="#architecture-diagram">Architecture Diagram</a>
+      </div>
+    </section>
+
+    <section class="card" id="demo" aria-labelledby="demo-heading">
+      <div class="card-primary-col">
+        <div>
+          <p class="eyebrow">Demo</p>
+          <h2 id="demo-heading">Simulated Event Stream</h2>
+          <p class="muted">
+            This runs entirely in your browser — no Kinesis stream, no
+            Lambda, no network request of any kind. Starting it spins up an
+            in-page interval that manufactures synthetic events and redraws
+            the charts below from a rolling in-memory buffer, the same shape
+            the real Lambda aggregator would produce from a live stream.
+          </p>
+          <p class="muted small-note">
+            <strong>Privacy notice:</strong> nothing is collected or sent
+            anywhere — every event lives only in this browser tab's memory
+            and disappears on refresh.
+          </p>
+        </div>
+
+        <div class="notify-trigger">
+          <div class="trigger-button-row">
+            <button type="button" id="stream-toggle-button">Start Simulated Stream</button>
+            <button type="button" class="button-link ghost small" id="stream-reset-button">Reset</button>
+          </div>
+          <div class="form-status" id="stream-status" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="opsdash-stats-row" id="opsdash-stats-row" hidden>
+        <div class="opsdash-stat">
+          <span class="opsdash-stat-value" id="stat-rate">0</span>
+          <span class="opsdash-stat-label">events / sec</span>
+        </div>
+        <div class="opsdash-stat">
+          <span class="opsdash-stat-value" id="stat-total">0</span>
+          <span class="opsdash-stat-label">total events this session</span>
+        </div>
+        <div class="opsdash-stat">
+          <span class="opsdash-stat-value" id="stat-buffer">0</span>
+          <span class="opsdash-stat-label">events in rolling window</span>
+        </div>
+      </div>
+
+      <p class="result-placeholder" id="opsdash-placeholder">Start the simulated stream to see the dashboard fill in.</p>
+
+      <div class="opsdash-charts" id="opsdash-charts" hidden>
+        <div class="opsdash-chart-card">
+          <h3>Events by region <span class="muted small-note">(rolling window)</span></h3>
+          <svg id="opsdash-bar-chart" class="opsdash-bar-chart" viewBox="0 0 480 180" role="img" aria-label="Bar chart of simulated events by AWS region"></svg>
+        </div>
+        <div class="opsdash-chart-card">
+          <h3>Event rate <span class="muted small-note">(events per tick, last 40 ticks)</span></h3>
+          <svg id="opsdash-line-chart" class="opsdash-line-chart" viewBox="0 0 480 180" role="img" aria-label="Line chart of simulated event rate over time"></svg>
+        </div>
+      </div>
+    </section>
+
+    <section class="how-it-works" id="how-it-works" aria-labelledby="how-it-works-heading">
+      <div data-reveal>
+        <p class="eyebrow">Architecture</p>
+        <h2 id="how-it-works-heading">How This Would Work, If Deployed</h2>
+        <p class="muted section-intro">
+          This is a reference architecture, not a mockup — every resource
+          below is real, compilable CDK code.
+          It's simply never instantiated, so nothing here has ever run
+          against a live AWS account. Click any icon to jump to that step,
+          or let it play through on its own.
+        </p>
+      </div>
+
+      <div class="flow-diagram-sentinel" aria-hidden="true"></div>
+      <div class="flow-diagram opsdash-diagram" id="flow-diagram">
+        <div class="flow-track">
+          <div class="flow-node" data-node="producers">
+            <span class="flow-node-icon" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none"><rect x="3" y="4" width="9" height="9" rx="2" stroke="currentColor" stroke-width="2"/><rect x="12.5" y="4" width="9" height="9" rx="2" stroke="currentColor" stroke-width="2"/><rect x="22" y="4" width="9" height="9" rx="2" stroke="currentColor" stroke-width="2"/><path d="M7.5 13v6M17 13v3M26.5 13v6M7.5 22h19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="flow-node-label">Producers</span>
+          </div>
+
+          <div class="flow-connector" data-step="1" aria-hidden="true">
+            <span class="flow-connector-num">1</span>
+            <span class="flow-connector-line" aria-hidden="true"><span class="flow-dot"></span></span>
+          </div>
+
+          <div class="flow-node" data-node="kinesis" data-step="1" role="button" tabindex="0" aria-label="Step 1: Producers write to a Kinesis Data Stream">
+            <span class="flow-node-icon" aria-hidden="true">
+              <img src="/assets/aws-icons/kinesis.png" alt="" width="80" height="80" />
+            </span>
+            <span class="flow-node-label">Kinesis Data Stream</span>
+          </div>
+
+          <div class="flow-connector is-vertical" data-step="2" aria-hidden="true">
+            <span class="flow-connector-num">2</span>
+            <span class="flow-connector-line" aria-hidden="true"><span class="flow-dot"></span></span>
+          </div>
+
+          <div class="flow-node" data-node="lambda" data-step="2" role="button" tabindex="0" aria-label="Lambda (aggregation). Step 2: A Lambda consumer aggregates each batch">
+            <span class="flow-node-icon" aria-hidden="true">
+              <img src="/assets/aws-icons/lambda.png" alt="" width="80" height="80" />
+            </span>
+            <span class="flow-node-label">Lambda (aggregation)</span>
+          </div><div class="flow-connector is-reversed" data-step="3" aria-hidden="true">
+            <span class="flow-connector-num">3</span>
+            <span class="flow-connector-line" aria-hidden="true"><span class="flow-dot"></span></span>
+          </div>
+
+          <div class="flow-node" data-node="dynamodb" data-step="3" role="button" tabindex="0" aria-label="DynamoDB (rollups). Step 3: DynamoDB holds the current rollups">
+            <span class="flow-node-icon" aria-hidden="true">
+              <img src="/assets/aws-icons/dynamodb.png" alt="" width="80" height="80" />
+            </span>
+            <span class="flow-node-label">DynamoDB (rollups)</span>
+          </div><div class="flow-connector is-vertical" data-step="4" aria-hidden="true">
+            <span class="flow-connector-num">4</span>
+            <span class="flow-connector-line" aria-hidden="true"><span class="flow-dot"></span></span>
+          </div>
+
+          <div class="flow-node" data-node="apigateway" data-step="4" role="button" tabindex="0" aria-label="API Gateway. Step 4: The dashboard polls a read API">
+            <span class="flow-node-icon" aria-hidden="true">
+              <img src="/assets/aws-icons/apigateway.png" alt="" width="80" height="80" />
+            </span>
+            <span class="flow-node-label">API Gateway</span>
+          </div></div>
+      </div>
+
+      <ol class="flow-steps" id="flow-steps">
+        <li class="flow-step" data-step="1" tabindex="0">
+          <span class="flow-step-num">1</span>
+          <div class="flow-step-body">
+            <h3>Producers write to a Kinesis Data Stream</h3>
+            <p>Any number of producers — application servers, IoT devices, other Lambdas — call <code>PutRecord</code>/<code>PutRecords</code> with a small JSON event. Kinesis retains records in order, per shard, for a configurable window (24 hours by default).</p>
+          </div>
+        </li>
+        <li class="flow-step" data-step="2" tabindex="0">
+          <span class="flow-step-num">2</span>
+          <div class="flow-step-body">
+            <h3>A Lambda consumer aggregates each batch</h3>
+            <p>An <code>EventSourceMapping</code> invokes a Lambda function with a batch of records at a time. The function base64-decodes and parses each record, groups them by category, and applies atomic <code>ADD</code> updates to DynamoDB counters rather than read-modify-write cycles, so concurrent batches never clobber each other's counts.</p>
+          </div>
+        </li>
+        <li class="flow-step" data-step="3" tabindex="0">
+          <span class="flow-step-num">3</span>
+          <div class="flow-step-body">
+            <h3>DynamoDB holds the current rollups</h3>
+            <p>One item per category, each with a running count and a last-updated timestamp — cheap to read, cheap to update, no idle capacity to pay for on-demand billing.</p>
+          </div>
+        </li>
+        <li class="flow-step" data-step="4" tabindex="0">
+          <span class="flow-step-num">4</span>
+          <div class="flow-step-body">
+            <h3>The dashboard polls a read API</h3>
+            <p>A separate, unauthenticated <code>GET /rollups</code> route behind API Gateway returns the current DynamoDB rollups as JSON. The dashboard polls it on an interval and redraws its charts — the same shape as the simulated version above, just fed by real data instead of an in-browser random generator.</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section class="use-cases" id="use-cases" aria-labelledby="use-cases-heading">
+      <div data-reveal>
+      <p class="eyebrow">Use Cases</p>
+      <h2 id="use-cases-heading">Where This Pattern Fits</h2>
+      <p class="muted section-intro">
+        Kinesis earns its keep anywhere a high volume of small events needs
+        to be ingested in order and aggregated continuously, rather than
+        processed one request at a time.
+      </p>
+      </div>
+      <div class="usecase-grid">
+        <div class="usecase-card">
+          <span class="usecase-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M4 18l4-6 4 3 5-9 3 5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
+          <h3>Operational metrics &amp; observability</h3>
+          <p class="muted">
+            Request logs, error events, and latency samples streamed from
+            many services into one place a dashboard can aggregate and
+            chart in near real time.
+          </p>
+        </div>
+        <div class="usecase-card">
+          <span class="usecase-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M12 3v4M12 17v4M3 12h4M17 12h4" stroke-linecap="round" />
+              <circle cx="12" cy="12" r="5" />
+            </svg>
+          </span>
+          <h3>Clickstream &amp; IoT telemetry</h3>
+          <p class="muted">
+            High-volume, low-per-event-value data — page views, sensor
+            readings — where ordered ingestion and downstream fan-out
+            matter more than any single event's individual latency.
+          </p>
+        </div>
+        <div class="usecase-card">
+          <span class="usecase-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M4 12l5 5L20 6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
+          <h3>Anomaly &amp; fraud detection pipelines</h3>
+          <p class="muted">
+            Kinesis's ordered, replayable stream lets multiple independent
+            consumers — an aggregator, an anomaly detector, an archival
+            job — each process the exact same event sequence at their own
+            pace.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="pricing" id="pricing" aria-labelledby="pricing-heading">
+      <div data-reveal>
+      <p class="eyebrow">Pricing</p>
+      <h2 id="pricing-heading">What This Would Cost, If Deployed</h2>
+      <p class="muted section-intro">
+        This project is never actually deployed (see the notice at the top
+        of this page), so nothing here is billing you anything. These are
+        estimates based on public AWS list pricing for what running this
+        continuously would cost.
+      </p>
+      </div>
+      <div class="pricing-layout">
+        <div class="pricing-slider">
+          <div class="pricing-card pricing-slider-card">
+            <p class="pricing-tier" id="pricing-slider-tier">One shard, idle</p>
+            <p class="pricing-amount" id="pricing-slider-amount">~$15<span class="pricing-period">/mo</span></p>
+            <p class="muted" id="pricing-slider-desc">
+              A single Kinesis shard costs about $0.015/hour (~$11/month)
+              whether or not any events arrive, plus a small PUT payload
+              charge — this is the floor, not the ceiling.
+            </p>
+          </div>
+          <div class="pricing-slider-control">
+            <input
+              type="range"
+              class="pricing-slider-input"
+              id="pricing-slider-input"
+              min="0"
+              max="3"
+              step="1"
+              value="0"
+              aria-label="Simulated ingestion volume"
+              aria-describedby="pricing-slider-tier pricing-slider-amount pricing-slider-desc pricing-slider-unit"
+            />
+            <div class="pricing-slider-ticks" aria-hidden="true">
+              <span>Idle</span>
+              <span>Light</span>
+              <span>Moderate</span>
+              <span>Heavy</span>
+            </div>
+            <p class="pricing-slider-unit" id="pricing-slider-unit">Ingestion volume</p>
+          </div>
+        </div>
+        <div class="pricing-breakdown">
+          <h3>What drives the cost</h3>
+          <ul>
+            <li><strong>Kinesis Data Streams</strong> — billed per shard-hour regardless of traffic, plus a small per-million-records PUT payload charge; more shards means more parallel throughput, and more flat monthly cost.</li>
+            <li><strong>Lambda</strong> — the aggregation consumer is billed per invocation and per millisecond, batched, so cost tracks event volume closely.</li>
+            <li><strong>DynamoDB</strong> — on-demand billing for a handful of rollup counters; effectively free at this scale.</li>
+            <li><strong>API Gateway</strong> — billed per request on the read route the dashboard polls.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="decisions" id="design-decisions" aria-labelledby="decisions-heading">
+      <div data-reveal>
+        <p class="eyebrow">Design Decisions</p>
+        <h2 id="decisions-heading">Why I Designed It This Way</h2>
+        <p class="muted section-intro">
+          A few choices here aren't the only way to build this — here's the
+          reasoning behind them.
+        </p>
+      </div>
+      <div class="decision-list">
+        <div class="decision-item">
+          <h3>Kinesis, not SQS, for ingestion</h3>
+          <p class="muted">
+            SQS is a great fit for the fan-out project elsewhere in this
+            portfolio, but it doesn't preserve strict ordering across
+            multiple consumers or let more than one independent consumer
+            replay the exact same sequence of events. Kinesis's ordered,
+            replayable shard model is the right tool once "aggregate this
+            stream" might later mean two or three different downstream
+            consumers reading it independently.
+          </p>
+        </div>
+        <div class="decision-item">
+          <h3>Atomic counter updates, not read-modify-write</h3>
+          <p class="muted">
+            With many Lambda invocations processing batches concurrently,
+            reading a counter's current value, incrementing it in memory,
+            and writing it back would lose updates whenever two batches
+            overlap. DynamoDB's atomic <code>ADD</code> update expression
+            increments in place at the database layer, so concurrent
+            batches never clobber each other.
+          </p>
+        </div>
+        <div class="decision-item">
+          <h3>Rollups in DynamoDB, not raw events</h3>
+          <p class="muted">
+            The dashboard only ever needs "how many, of what kind, right
+            now" — not a full history of every individual event. Storing
+            pre-aggregated counters instead of one row per event keeps the
+            read path a handful of cheap point reads instead of a query
+            that gets more expensive as the stream grows.
+          </p>
+        </div>
+        <div class="decision-item">
+          <h3>The demo simulates the stream, not the whole pipeline</h3>
+          <p class="muted">
+            An earlier idea was to fake a Lambda invocation client-side
+            too. That would have added complexity without adding anything
+            true — the real interesting behavior for a visitor to see is
+            "a chart updating as events arrive," and a browser-side
+            interval reproduces exactly that, honestly, without pretending
+            to run infrastructure that isn't there.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="decisions" id="what-id-change" aria-labelledby="change-heading">
+      <div data-reveal>
+        <p class="eyebrow">Next Iteration</p>
+        <h2 id="change-heading">What I'd Change Next</h2>
+        <p class="muted section-intro">
+          The gaps I know about: what I'd add before trusting this with real traffic or real data.
+        </p>
+      </div>
+      <div class="decision-list">
+        <div class="decision-item">
+          <h3>Alarm on iterator age</h3>
+          <p class="muted">
+            The metric that says a Kinesis consumer is falling behind is iterator age. I'd alarm on it so a stuck aggregator is noticed before the dashboard goes stale.
+          </p>
+        </div>
+        <div class="decision-item">
+          <h3>Enhanced fan-out if consumers multiply</h3>
+          <p class="muted">
+            One consumer is fine on shared throughput. If an anomaly detector and an archiver joined it, I'd give each its own dedicated throughput with enhanced fan-out.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="architecture-diagram-section" id="architecture-diagram" aria-labelledby="architecture-diagram-heading">
+      <div data-reveal>
+        <p class="eyebrow">Architecture Diagram</p>
+        <h2 id="architecture-diagram-heading">Full Architecture Diagram</h2>
+        <p class="muted section-intro">
+          The complete AWS architecture diagram for this project, built with draw.io. Click it to expand full screen.
+        </p>
+      </div>
+      <button type="button" class="arch-diagram-trigger" id="arch-diagram-trigger" aria-label="Click to expand the Real-Time Operations Dashboard architecture diagram to full screen">
+        <img src="architecture.webp" alt="Real-Time Operations Dashboard AWS architecture diagram" class="arch-diagram-thumb" loading="lazy" width="1268" height="738" />
+        <span class="arch-diagram-expand-hint" aria-hidden="true">Click to expand</span>
+      </button>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-row">
+      <p>&copy; <span id="year"></span> McGinnis Architecture. All rights reserved.</p>
+      <div class="footer-right">
+        <nav aria-label="Footer navigation">
+          <a href="/">Home</a>
+          <a href="/#projects">Projects</a>
+          <a href="/#about">About</a>
+        </nav>
+        <div class="social-links">
+          <a href="https://www.linkedin.com/in/celebornmcginnis" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn profile">
+            <img src="/assets/linkedin.webp" alt="" width="52" height="53" />
+          </a>
+          <a href="https://github.com/CelebornMcGinnis/McGinnisArchitecture" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository">
+            <img src="/assets/github.webp" alt="" width="52" height="52" />
+          </a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <button type="button" class="back-to-top" id="back-to-top" aria-label="Back to top">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  </button>
+
+  <div class="mobile-sidebar" id="mobile-sidebar">
+    <div class="mobile-sidebar-backdrop" id="mobile-sidebar-backdrop"></div>
+    <div class="mobile-sidebar-rail">
+      <button type="button" class="mobile-sidebar-toggle" id="mobile-sidebar-toggle" aria-expanded="false" aria-controls="mobile-sidebar-panel" aria-label="Open menu">
+        <svg class="icon-expand" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+        </svg>
+        <svg class="icon-collapse" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+        </svg>
+      </button>
+      <a class="mobile-sidebar-home" href="/" aria-label="Home">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9h5v-5h2v5h5v-9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <button type="button" class="theme-toggle mobile-sidebar-rail-theme" id="theme-toggle-sidebar-rail" aria-pressed="false" aria-label="Toggle dark mode">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.6"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8l1.8-1.8M18 6l1.8-1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <nav class="mobile-sidebar-panel" id="mobile-sidebar-panel" aria-label="Mobile navigation" aria-hidden="true">
+      <a class="mobile-sidebar-link" href="/">Home</a>
+      <details class="mobile-sidebar-group" open>
+        <summary class="mobile-sidebar-group-summary">Projects</summary>
+        <div class="mobile-sidebar-group-content">
+        <a class="mobile-sidebar-sublink" href="/project/contactform/project1.html">Contact Form</a>
+        <a class="mobile-sidebar-sublink" href="/project/containers/index.html">Container Orchestration</a>
+        <a class="mobile-sidebar-sublink" href="/project/datalake/index.html">Data Lake &amp; Analytics</a>
+        <a class="mobile-sidebar-sublink" href="/project/habits/project6.html">Habit Tracker</a>
+        <a class="mobile-sidebar-sublink" href="/project/linkedin/index.html">LinkedIn Post Pipeline</a>
+        <a class="mobile-sidebar-sublink" href="/project/gallery/project5.html">Moderated Image Gallery</a>
+        <a class="mobile-sidebar-sublink" href="/project/polling/project2.html">Movie Poll</a>
+        <a class="mobile-sidebar-sublink" href="/project/dr/index.html">Multi-Region Disaster Recovery</a>
+        <a class="mobile-sidebar-sublink" href="/project/summarizer/project7.html">Nova Lite Summarizer</a>
+        <a class="mobile-sidebar-sublink" href="/project/orders/project8.html">Order Processing</a>
+        <details class="mobile-sidebar-subgroup" open>
+          <summary class="mobile-sidebar-group-label">Real-Time Operations Dashboard</summary>
+          <a class="mobile-sidebar-sublink" href="#demo">Try It</a>
+          <a class="mobile-sidebar-sublink" href="#how-it-works">How It Works</a>
+          <a class="mobile-sidebar-sublink" href="#use-cases">Use Cases</a>
+          <a class="mobile-sidebar-sublink" href="#pricing">Pricing</a>
+          <a class="mobile-sidebar-sublink" href="#design-decisions">Design Decisions</a>
+          <a class="mobile-sidebar-sublink" href="#what-id-change">What I'd Change</a>
+        </details>
+        <a class="mobile-sidebar-sublink" href="/project/fanningsns/project3.html">SNS Notifications</a>
+        <a class="mobile-sidebar-sublink" href="/project/vpc/index.html">VPC Network Design</a>
+        <a class="mobile-sidebar-sublink" href="/project/chatbot/project9.html">Website Chatbot</a>
+        <a class="mobile-sidebar-sublink" href="/project/workflow/project4.html">Workflow Visualizer</a>
+        <a class="mobile-sidebar-sublink" href="/#projects">View All Projects</a>
+        </div>
+      </details>
+      <a class="mobile-sidebar-link" href="/#about">About</a>
+      <button type="button" class="theme-toggle mobile-sidebar-link mobile-sidebar-theme-toggle" id="theme-toggle-sidebar-panel" aria-pressed="false" aria-label="Toggle dark mode">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.6"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8l1.8-1.8M18 6l1.8-1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        <span>Dark Mode</span>
+      </button>
+    </nav>
+  </div>
+
+  <div class="arch-diagram-lightbox" id="arch-diagram-lightbox" aria-hidden="true">
+    <button type="button" class="arch-diagram-lightbox-close" id="arch-diagram-lightbox-close" aria-label="Close diagram">&times;</button>
+    <img src="architecture.webp" alt="Real-Time Operations Dashboard AWS architecture diagram, expanded" class="arch-diagram-lightbox-img" width="1268" height="738" />
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

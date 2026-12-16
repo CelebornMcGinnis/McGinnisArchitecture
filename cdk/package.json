@@ -1,0 +1,16 @@
+{
+  "name": "mcginnis-architecture-cdk",
+  "private": true,
+  "description": "CDK stack definitions for the McGinnis Architecture portfolio projects (type-checked only).",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "typescript": "~5.9.0"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "^2.278.0",
+    "constructs": "^10.5.0"
+  }
+}

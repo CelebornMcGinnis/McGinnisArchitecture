@@ -1,0 +1,29 @@
+name: Type check
+
+# Compiles every CDK stack file with the TypeScript compiler. Nothing is
+# synthesized or deployed, and no cloud credentials are involved.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tsc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: cdk
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: cp lib/config.example.ts lib/config.ts
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck
